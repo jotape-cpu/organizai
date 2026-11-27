@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<script>
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
+</script>
+<style>
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .chev { transform: rotate(180deg); }
+.no-scrollbar::-webkit-scrollbar { height: 8px; }
+.no-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans antialiased">
+
+<!-- Modal de Autenticação (Login / Registro) -->
+<div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 border border-gray-200">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 rounded-xl bg-gray-900 text-white flex items-center justify-center mx-auto mb-3">
+        <i class="ph-bold ph-check-fat text-2xl"></i>
+      </div>
+      <h2 id="auth-title" class="text-2xl font-bold tracking-tight text-gray-900">Iniciar Sessão no Organizai</h2>
+      <p class="text-xs text-gray-500 mt-1">Acesse sua conta de estudante</p>
+    </div>
+
+    <form id="auth-form" class="space-y-4">
+      <div id="auth-name-field" class="hidden">
+        <label class="block text-xs font-medium text-gray-700 mb-1">Nome Completo</label>
+        <input id="auth-name" type="text" placeholder="Seu nome" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">E-mail</label>
+        <input id="auth-email" type="email" required placeholder="estudante@organizai.app" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-gray-700 mb-1">Senha</label>
+        <input id="auth-password" type="password" required placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+      </div>
+
+      <button type="submit" id="auth-submit-btn" class="w-full bg-gray-900 text-white font-medium rounded-xl py-3 text-sm hover:bg-gray-700 transition">Entrar</button>
+    </form>
+
+    <div class="mt-4 text-center">
+      <button id="auth-toggle-btn" type="button" class="text-xs font-medium text-gray-600 hover:text-gray-900">Não tem conta? Cadastre-se aqui</button>
+    </div>
+  </div>
+</div>
+
+<aside class="hidden md:flex fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200 flex-col p-5 z-30">
+  <div class="flex items-center gap-3 px-2 mb-8">
+    <div class="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center">
+      <i class="ph-bold ph-check-fat text-xl"></i>
+    </div>
+    <span class="text-xl font-bold tracking-tight">Organizai</span>
+  </div>
+
+  <button data-go="new" class="w-full flex items-center justify-center gap-2 bg-gray-900 text-white rounded-xl py-3 font-medium shadow-sm hover:bg-gray-700 transition mb-6">
+    <i class="ph-bold ph-plus"></i> Nova tarefa
+  </button>
+
+  <nav class="flex flex-col gap-1" aria-label="Navegação principal">
+    <button data-nav="home" data-nav-type="side" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+      <i class="ph ph-house text-xl"></i> Início
+    </button>
+    <button data-nav="tasks" data-nav-type="side" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+      <i class="ph ph-check-square-offset text-xl"></i> Minhas Tarefas
+    </button>
+    <button data-nav="reports" data-nav-type="side" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+      <i class="ph ph-chart-pie-slice text-xl"></i> Relatórios
+    </button>
+    <button data-nav="profile" data-nav-type="side" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+      <i class="ph ph-gear-six text-xl"></i> Configurações
+    </button>
+  </nav>
+
+  <div class="mt-auto">
+    <button data-go="profile" class="w-full flex items-center gap-3 p-3 rounded-2xl border border-gray-200 hover:bg-gray-50 transition text-left">
+      <div class="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center font-semibold" id="side-avatar">E</div>
+      <div class="min-w-0">
+        <p class="text-sm font-semibold truncate" id="side-name">Estudante</p>
+        <p class="text-xs text-gray-500 truncate" id="side-email">estudante@organizai.app</p>
+      </div>
+    </button>
+  </div>
+</aside>
+
+<header class="md:hidden sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-gray-200 px-4 h-14 flex items-center justify-between">
+  <div class="flex items-center gap-2">
+    <div class="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center">
+      <i class="ph-bold ph-check-fat"></i>
+    </div>
+    <span class="font-bold tracking-tight">Organizai</span>
+  </div>
+  <button data-go="profile" class="w-9 h-9 rounded-full bg-gray-900 text-white text-sm font-semibold flex items-center justify-center" id="top-avatar" aria-label="Perfil">E</button>
+</header>
+
+<main class="md:ml-64 min-h-screen pb-28 md:pb-10">
+  <div class="max-w-5xl mx-auto px-4 md:px-8 py-6 md:py-10">
+
+    <section id="view-home" class="space-y-6">
+      <div>
+        <p class="text-sm text-gray-500 capitalize" id="home-date"></p>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight mt-1" id="home-greeting"></h1>
+      </div>
+
+      <div class="grid md:grid-cols-5 gap-6">
+        <div class="md:col-span-3 bg-white border border-gray-200 rounded-2xl shadow-sm p-6 hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-lg">Progresso</h2>
+            <span class="text-xs font-medium bg-gray-100 text-gray-600 rounded-full px-3 py-1">Todas as tarefas</span>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center gap-8">
+            <div class="relative w-44 h-44 shrink-0">
+              <svg viewBox="0 0 128 128" class="w-full h-full -rotate-90">
+                <circle cx="64" cy="64" r="54" fill="none" stroke="#f3f4f6" stroke-width="12"></circle>
+                <circle id="ring" cx="64" cy="64" r="54" fill="none" stroke="#111827" stroke-width="12" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29" style="transition: stroke-dashoffset .8s ease"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="text-4xl font-bold" id="ring-pct">0%</span>
+                <span class="text-xs text-gray-500">concluído</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <div class="rounded-xl bg-gray-50 p-4">
+                <p class="text-xs text-gray-500">Total</p>
+                <p class="text-2xl font-bold" id="st-total">0</p>
+              </div>
+              <div class="rounded-xl bg-gray-50 p-4">
+                <p class="text-xs text-gray-500">Concluídas</p>
+                <p class="text-2xl font-bold" id="st-done">0</p>
+              </div>
+              <div class="rounded-xl bg-gray-50 p-4">
+                <p class="text-xs text-gray-500">Em andamento</p>
+                <p class="text-2xl font-bold" id="st-doing">0</p>
+              </div>
+              <div class="rounded-xl bg-gray-900 text-white p-4">
+                <p class="text-xs text-gray-300">Atrasadas</p>
+                <p class="text-2xl font-bold" id="st-late">0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 bg-white border border-gray-200 rounded-2xl shadow-sm p-6 hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-lg">Lembretes</h2>
+            <i class="ph ph-bell-ringing text-xl text-gray-400"></i>
+          </div>
+          <ul id="home-reminders" class="space-y-3"></ul>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-lg">Próximas Entregas</h2>
+          <button data-go="tasks" class="text-sm text-gray-500 hover:text-gray-900 font-medium inline-flex items-center gap-1">Ver todas <i class="ph ph-arrow-right"></i></button>
+        </div>
+        <div id="home-upcoming" class="grid sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <section id="view-tasks" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Minhas Tarefas</h1>
+        <button data-go="new" class="hidden md:inline-flex items-center gap-2 bg-gray-900 text-white rounded-xl px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-gray-700 transition">
+          <i class="ph-bold ph-plus"></i> Nova tarefa
+        </button>
+      </div>
+
+      <div class="flex gap-3">
+        <div class="relative flex-1">
+          <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+          <input id="search" type="search" placeholder="Buscar tarefas..." class="w-full bg-white border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent">
+        </div>
+        <button id="filter-btn" class="relative inline-flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium shadow-sm hover:bg-gray-50 transition">
+          <i class="ph ph-funnel text-lg"></i><span class="hidden sm:inline">Filtros</span>
+          <span id="filter-count" class="hidden absolute -top-2 -right-2 w-5 h-5 rounded-full bg-gray-900 text-white text-xs items-center justify-center">0</span>
+        </button>
+      </div>
+
+      <div id="filter-panel" class="hidden bg-white border border-gray-200 rounded-2xl shadow-sm p-4 grid sm:grid-cols-4 gap-3">
+        <label class="text-xs font-medium text-gray-500">Status
+          <select id="f-status" class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900">
+            <option value="">Todos</option>
+            <option value="todo">A Fazer</option>
+            <option value="doing">Em Andamento</option>
+            <option value="done">Concluído</option>
+          </select>
+        </label>
+        <label class="text-xs font-medium text-gray-500">Categoria
+          <select id="f-cat" class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"></select>
+        </label>
+        <label class="text-xs font-medium text-gray-500">Data
+          <select id="f-date" class="mt-1 w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900">
+            <option value="">Qualquer data</option>
+            <option value="today">Hoje</option>
+            <option value="week">Esta semana</option>
+            <option value="late">Atrasadas</option>
+          </select>
+        </label>
+        <div class="flex items-end">
+          <button id="f-clear" class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 transition">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div class="inline-flex bg-gray-200/70 rounded-xl p-1 w-full sm:w-auto" role="tablist">
+        <button data-tab="list" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg text-sm font-medium transition"><i class="ph ph-list-bullets text-lg"></i> Lista</button>
+        <button data-tab="kanban" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg text-sm font-medium transition"><i class="ph ph-kanban text-lg"></i> Kanban</button>
+        <button data-tab="calendar" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg text-sm font-medium transition"><i class="ph ph-calendar-blank text-lg"></i> Calendário</button>
+      </div>
+
+      <div id="tab-list" class="space-y-3"></div>
+
+      <div id="tab-kanban" class="hidden">
+        <div id="kanban-board" class="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 no-scrollbar -mx-4 px-4 md:mx-0 md:px-0"></div>
+      </div>
+
+      <div id="tab-calendar" class="hidden space-y-4">
+        <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 md:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-lg capitalize" id="cal-title"></h2>
+            <div class="flex gap-2">
+              <button id="cal-prev" class="w-9 h-9 rounded-xl border border-gray-200 hover:bg-gray-100 flex items-center justify-center transition" aria-label="Mês anterior"><i class="ph ph-caret-left"></i></button>
+              <button id="cal-today" class="px-3 h-9 rounded-xl border border-gray-200 hover:bg-gray-100 text-sm font-medium transition">Hoje</button>
+              <button id="cal-next" class="w-9 h-9 rounded-xl border border-gray-200 hover:bg-gray-100 flex items-center justify-center transition" aria-label="Próximo mês"><i class="ph ph-caret-right"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 text-center text-xs font-medium text-gray-400 mb-2">
+            <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+          </div>
+          <div id="cal-grid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+        <div>
+          <h3 class="font-semibold mb-3" id="cal-day-title"></h3>
+          <div id="cal-day-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-new" class="hidden">
+      <div class="max-w-2xl mx-auto">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight mb-6">Nova Tarefa</h1>
+        <form id="task-form" class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 md:p-8 space-y-6">
+          <div>
+            <label for="n-title" class="block text-sm font-medium mb-2">Título</label>
+            <input id="n-title" type="text" placeholder="Ex.: Estudar para a prova de Cloud" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="n-date" class="block text-sm font-medium mb-2">Data</label>
+              <input id="n-date" type="date" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+            </div>
+            <div>
+              <label for="n-time" class="block text-sm font-medium mb-2">Hora</label>
+              <input id="n-time" type="time" value="09:00" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+            </div>
+          </div>
+
+          <fieldset>
+            <legend class="block text-sm font-medium mb-2">Prioridade</legend>
+            <div class="grid grid-cols-3 gap-3" id="n-priority"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="block text-sm font-medium mb-2">Categoria</legend>
+            <div class="flex flex-wrap gap-2" id="n-category"></div>
+          </fieldset>
+
+          <div>
+            <label for="n-status" class="block text-sm font-medium mb-2">Status</label>
+            <select id="n-status" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+              <option value="todo">A Fazer</option>
+              <option value="doing">Em Andamento</option>
+              <option value="done">Concluído</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Lembretes e notificações</label>
+            <div class="flex gap-2">
+              <input id="n-rem" type="datetime-local" class="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+              <button type="button" id="n-rem-add" class="inline-flex items-center gap-2 bg-gray-900 text-white rounded-xl px-4 text-sm font-medium hover:bg-gray-700 transition"><i class="ph ph-bell-plus text-lg"></i><span class="hidden sm:inline">Adicionar</span></button>
+            </div>
+            <div id="n-rem-list" class="flex flex-wrap gap-2 mt-3"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-medium">Subtarefas</label>
+              <button type="button" id="n-sub-add" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900"><i class="ph-bold ph-plus"></i> Adicionar item</button>
+            </div>
+            <div id="n-sub-list" class="space-y-2"></div>
+          </div>
+
+          <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+            <button type="button" id="n-cancel" class="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 transition">Cancelar</button>
+            <button type="submit" class="flex-1 rounded-xl bg-gray-900 text-white py-3 text-sm font-medium shadow-sm hover:bg-gray-700 transition">Salvar tarefa</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-reports" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Relatórios</h1>
+        <div class="inline-flex bg-gray-200/70 rounded-xl p-1">
+          <button data-period="daily" class="px-5 py-2 rounded-lg text-sm font-medium transition">Diário</button>
+          <button data-period="weekly" class="px-5 py-2 rounded-lg text-sm font-medium transition">Semanal</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="rep-cards"></div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+          <h2 class="font-semibold text-lg mb-5">Tarefas por status</h2>
+          <div id="rep-status" class="space-y-5"></div>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+          <h2 class="font-semibold text-lg mb-5" id="rep-chart-title"></h2>
+          <div id="rep-chart"></div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+        <h2 class="font-semibold text-lg mb-5">Por categoria</h2>
+        <div id="rep-cats" class="grid sm:grid-cols-2 gap-x-8 gap-y-4"></div>
+      </div>
+    </section>
+
+    <section id="view-profile" class="hidden space-y-6">
+      <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Perfil e Configurações</h1>
+
+      <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+        <div class="flex items-center gap-4 mb-6">
+          <div class="w-16 h-16 rounded-full bg-gray-900 text-white flex items-center justify-center text-2xl font-bold" id="prof-avatar">E</div>
+          <div>
+            <p class="font-semibold text-lg" id="prof-name-label">Estudante</p>
+            <p class="text-sm text-gray-500">Plano gratuito</p>
+          </div>
+        </div>
+        <form id="profile-form" class="grid sm:grid-cols-2 gap-4">
+          <label class="text-sm font-medium">Nome
+            <input id="p-name" type="text" value="Estudante" class="mt-2 w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+          </label>
+          <label class="text-sm font-medium">E-mail
+            <input id="p-email" type="email" value="estudante@organizai.app" class="mt-2 w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:bg-white">
+          </label>
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit" class="rounded-xl bg-gray-900 text-white px-6 py-3 text-sm font-medium shadow-sm hover:bg-gray-700 transition">Salvar alterações</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+        <h2 class="font-semibold text-lg mb-4">Sessão e Conta</h2>
+        <button id="logout-btn" type="button" class="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 text-red-600 px-5 py-2.5 text-sm font-medium hover:bg-red-100 transition">
+          <i class="ph ph-sign-out text-lg"></i> Encerrar Sessão
+        </button>
+      </div>
+
+      <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+        <h2 class="font-semibold text-lg mb-4">Notificações</h2>
+        <div class="space-y-4">
+          <label class="flex items-center justify-between gap-4 cursor-pointer">
+            <span><span class="block text-sm font-medium">Alertas de vencimento</span><span class="block text-xs text-gray-500">Receba avisos quando uma tarefa estiver perto do prazo</span></span>
+            <input type="checkbox" checked class="w-5 h-5 accent-gray-900">
+          </label>
+          <label class="flex items-center justify-between gap-4 cursor-pointer">
+            <span><span class="block text-sm font-medium">Resumo diário</span><span class="block text-xs text-gray-500">Um resumo das tarefas do dia toda manhã</span></span>
+            <input type="checkbox" checked class="w-5 h-5 accent-gray-900">
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+        <div class="flex items-center gap-3 mb-1">
+          <i class="ph ph-arrows-clockwise text-2xl"></i>
+          <h2 class="font-semibold text-lg">Sincronização Multiplataforma</h2>
+        </div>
+        <p class="text-sm text-gray-500 mb-5">Conecte seus calendários externos para manter prazos e lembretes sempre atualizados.</p>
+        <div id="sync-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<button id="fab" data-go="new" class="md:hidden fixed right-5 bottom-24 z-30 w-14 h-14 rounded-full bg-gray-900 text-white shadow-lg flex items-center justify-center hover:bg-gray-700 active:scale-95 transition" aria-label="Nova tarefa">
+  <i class="ph-bold ph-plus text-2xl"></i>
+</button>
+
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 grid grid-cols-4" aria-label="Navegação inferior">
+  <button data-nav="home" data-nav-type="bottom" class="flex flex-col items-center gap-1 py-3 text-xs font-medium transition"><i class="ph ph-house text-2xl"></i>Início</button>
+  <button data-nav="tasks" data-nav-type="bottom" class="flex flex-col items-center gap-1 py-3 text-xs font-medium transition"><i class="ph ph-check-square-offset text-2xl"></i>Tarefas</button>
+  <button data-nav="reports" data-nav-type="bottom" class="flex flex-col items-center gap-1 py-3 text-xs font-medium transition"><i class="ph ph-chart-pie-slice text-2xl"></i>Relatórios</button>
+  <button data-nav="profile" data-nav-type="bottom" class="flex flex-col items-center gap-1 py-3 text-xs font-medium transition"><i class="ph ph-user text-2xl"></i>Perfil</button>
+</nav>
+
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-gray-900 text-white text-sm font-medium rounded-xl shadow-lg px-5 py-3"></div>
+
+<script>
+const API_URL = '/api';
+let authToken = localStorage.getItem('organizai_token') || null;
+
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const todayStr = () => iso(new Date());
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": "'" }[c]));
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtShort = s => { const [y, m, d] = s.split('-'); return d + '/' + m; };
+const fmtRem = s => { const [d, t] = s.split('T'); return fmtShort(d) + ' às ' + t; };
+
+const CATS = {
+  trabalho: { name: 'Trabalho', tag: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500', bar: 'bg-blue-500' },
+  exercicio: { name: 'Exercício', tag: 'bg-green-100 text-green-700', dot: 'bg-green-500', bar: 'bg-green-500' },
+  literatura: { name: 'Literatura', tag: 'bg-purple-100 text-purple-700', dot: 'bg-purple-500', bar: 'bg-purple-500' },
+  estudos: { name: 'Estudos', tag: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500', bar: 'bg-amber-500' },
+  pessoal: { name: 'Pessoal', tag: 'bg-rose-100 text-rose-700', dot: 'bg-rose-500', bar: 'bg-rose-500' }
+};
+const PRI = {
+  alta: { name: 'Alta', chip: 'bg-gray-900 text-white', icon: 'ph-caret-double-up' },
+  media: { name: 'Média', chip: 'bg-gray-200 text-gray-800', icon: 'ph-equals' },
+  baixa: { name: 'Baixa', chip: 'bg-gray-100 text-gray-500', icon: 'ph-caret-double-down' }
+};
+const STATUS = { todo: 'A Fazer', doing: 'Em Andamento', done: 'Concluído' };
+const ORDER = ['todo', 'doing', 'done'];
+
+let tasks = [];
+let currentUser = { name: 'Estudante', email: 'estudante@organizai.app' };
+
+const state = { view: 'home', tab: 'list', period: 'weekly', q: '', fStatus: '', fCat: '', fDate: '', calMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1), calSel: todayStr(), formRem: [] };
+const sync = [
+  { id: 'google', name: 'Google Calendar', icon: 'ph-google-logo', status: 'synced', info: 'Última sincronização há 5 minutos' },
+  { id: 'outlook', name: 'Outlook Calendar', icon: 'ph-microsoft-outlook-logo', status: 'error', info: 'Falha na autenticação da conta' },
+  { id: 'apple', name: 'Apple Calendar', icon: 'ph-apple-logo', status: 'off', info: 'Não conectado' }
+];
+const SYNC_BADGE = {
+  synced: { label: 'Sincronizado', cls: 'bg-green-100 text-green-700', icon: 'ph-check-circle' },
+  pending: { label: 'Pendente', cls: 'bg-amber-100 text-amber-700', icon: 'ph-clock' },
+  error: { label: 'Erro', cls: 'bg-red-100 text-red-700', icon: 'ph-warning-circle' },
+  off: { label: 'Desconectado', cls: 'bg-gray-100 text-gray-500', icon: 'ph-plugs' }
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function toast(msg, icon) {
+  const t = $('#toast');
+  t.innerHTML = '<i class="ph-fill ' + (icon || 'ph-check-circle') + ' text-lg"></i>' + esc(msg);
+  t.classList.remove('hidden');
+  t.classList.add('flex');
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
+}
+
+// Conexão Centralizada com a API FastAPI
+async function apiFetch(endpoint, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  if (authToken) {
+    headers['Authorization'] = 'Bearer ' + authToken;
+  }
+
+  const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
+  if (res.status === 401) {
+    logout();
+    throw new Error('Sessão expirada. Por favor, inicie sessão novamente.');
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Erro ao comunicar com o servidor');
+  }
+  return res.json();
+}
+
+async function loadUserData() {
+  try {
+    currentUser = await apiFetch('/auth/me');
+    updateProfileUI();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function loadTasksFromAPI() {
+  try {
+    const data = await apiFetch('/tasks');
+    tasks = data.map(t => ({
+      id: t.id,
+      title: t.title,
+      date: t.date,
+      time: t.time || '09:00',
+      pri: t.priority || 'media',
+      status: t.status || 'todo',
+      cat: t.category || 'estudos',
+      rem: [],
+      subs: (t.subtasks || []).map(s => ({ t: s.title, d: s.is_done }))
+    }));
+    renderAll();
+  } catch (err) {
+    toast(err.message, 'ph-warning');
+  }
+}
+
+function updateProfileUI() {
+  const name = currentUser.name || 'Estudante';
+  const email = currentUser.email || 'estudante@organizai.app';
+  const ini = name.charAt(0).toUpperCase();
+
+  $('#side-name').textContent = name;
+  $('#side-email').textContent = email;
+  $('#prof-name-label').textContent = name;
+  $('#p-name').value = name;
+  $('#p-email').value = email;
+  ['#side-avatar', '#top-avatar', '#prof-avatar'].forEach(s => $(s).textContent = ini);
+}
+
+// Autenticação Modal
+let isRegistering = false;
+const authModal = $('#auth-modal');
+const authForm = $('#auth-form');
+
+if (authToken) {
+  authModal.classList.add('hidden');
+  loadUserData();
+  loadTasksFromAPI();
+} else {
+  authModal.classList.remove('hidden');
+}
+
+$('#auth-toggle-btn').addEventListener('click', () => {
+  isRegistering = !isRegistering;
+  $('#auth-title').textContent = isRegistering ? 'Criar Conta' : 'Iniciar Sessão no Organizai';
+  $('#auth-name-field').classList.toggle('hidden', !isRegistering);
+  $('#auth-submit-btn').textContent = isRegistering ? 'Cadastrar' : 'Entrar';
+  $('#auth-toggle-btn').textContent = isRegistering ? 'Já tem conta? Inicie sessão' : 'Não tem conta? Cadastre-se aqui';
+});
+
+authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#auth-email').value.trim();
+  const password = $('#auth-password').value.trim();
+  const name = $('#auth-name').value.trim();
+
+  try {
+    const endpoint = isRegistering ? '/auth/register' : '/auth/login';
+    const payload = isRegistering ? { name, email, password } : { email, password };
+    const data = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+
+    authToken = data.access_token;
+    localStorage.setItem('organizai_token', authToken);
+    currentUser = data.user;
+    updateProfileUI();
+
+    authModal.classList.add('hidden');
+    toast('Autenticado com sucesso');
+    loadTasksFromAPI();
+  } catch (err) {
+    toast(err.message, 'ph-warning');
+  }
+});
+
+function logout() {
+  localStorage.removeItem('organizai_token');
+  authToken = null;
+  authModal.classList.remove('hidden');
+}
+
+$('#logout-btn').addEventListener('click', logout);
+
+function isLate(t) { return t.status !== 'done' && t.date < todayStr(); }
+function relDate(t) {
+  if (t.date === todayStr()) return 'Hoje';
+  if (t.date === addDays(1)) return 'Amanhã';
+  if (t.date === addDays(-1)) return 'Ontem';
+  return fmtShort(t.date);
+}
+function weekRange() {
+  const d = new Date();
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  return [iso(start), iso(end)];
+}
+function sortByDue(a, b) { return (a.date + a.time).localeCompare(b.date + b.time); }
+
+function showView(id) {
+  state.view = id;
+  $$('main section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + id));
+  $$('[data-nav]').forEach(b => {
+    const on = b.dataset.nav === id;
+    if (b.dataset.navType === 'side') {
+      b.classList.toggle('bg-gray-900', on);
+      b.classList.toggle('text-white', on);
+      b.classList.toggle('shadow-sm', on);
+      b.classList.toggle('text-gray-500', !on);
+      b.classList.toggle('hover:bg-gray-100', !on);
+    } else {
+      b.classList.toggle('text-gray-900', on);
+      b.classList.toggle('text-gray-400', !on);
+    }
+  });
+  $('#fab').classList.toggle('hidden', id !== 'home');
+  window.scrollTo({ top: 0 });
+  if (id === 'new') resetForm();
+  renderAll();
+}
+
+function renderAll() {
+  renderHome();
+  renderTasks();
+  renderReports();
+  renderSync();
+}
+
+function renderHome() {
+  const now = new Date();
+  const h = now.getHours();
+  const hello = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const name = (currentUser.name || 'Estudante').split(' ')[0];
+  $('#home-greeting').textContent = hello + ', ' + name + '!';
+  $('#home-date').textContent = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  const total = tasks.length;
+  const done = tasks.filter(t => t.status === 'done').length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $('#ring').style.strokeDashoffset = (339.29 * (1 - pct / 100)).toFixed(2);
+  $('#ring-pct').textContent = pct + '%';
+  $('#st-total').textContent = total;
+  $('#st-done').textContent = done;
+  $('#st-doing').textContent = tasks.filter(t => t.status === 'doing').length;
+  $('#st-late').textContent = tasks.filter(isLate).length;
+
+  const up = tasks.filter(t => t.status !== 'done').sort(sortByDue).slice(0, 4);
+  $('#home-upcoming').innerHTML = up.length ? up.map(miniCard).join('') : '<p class="text-sm text-gray-500 col-span-full bg-white border border-gray-200 rounded-2xl p-6 text-center">Tudo em dia! Nenhuma entrega pendente.</p>';
+
+  const rems = [];
+  tasks.forEach(t => { if (t.status !== 'done') (t.rem || []).forEach(r => rems.push({ r, t })); });
+  rems.sort((a, b) => a.r.localeCompare(b.r));
+  $('#home-reminders').innerHTML = rems.length ? rems.slice(0, 4).map(x =>
+    '<li class="flex items-start gap-3"><div class="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"><i class="ph ph-bell text-lg text-gray-600"></i></div><div class="min-w-0"><p class="text-sm font-medium truncate">' + esc(x.t.title) + '</p><p class="text-xs text-gray-500">' + fmtRem(x.r) + '</p></div></li>'
+  ).join('') : '<li class="text-sm text-gray-500">Nenhum lembrete programado.</li>';
+}
+
+function miniCard(t) {
+  const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
+  const late = isLate(t);
+  return '<article class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 hover:shadow-md hover:border-gray-300 transition cursor-pointer" data-go="tasks">' +
+    '<div class="flex items-center justify-between mb-3"><span class="text-xs font-medium rounded-full px-2.5 py-1 ' + c.tag + '">' + c.name + '</span>' +
+    '<span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 ' + p.chip + '"><i class="ph-bold ' + p.icon + '"></i>' + p.name + '</span></div>' +
+    '<h3 class="font-semibold text-gray-900 mb-2">' + esc(t.title) + '</h3>' +
+    '<p class="text-xs inline-flex items-center gap-1 ' + (late ? 'text-red-600 font-medium' : 'text-gray-500') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' às ' + t.time + (late ? ' · Atrasada' : '') + '</p></article>';
+}
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  const [ws, we] = weekRange();
+  return tasks.filter(t => {
+    const catName = (CATS[t.cat] || CATS.estudos).name;
+    if (q && !(t.title.toLowerCase().includes(q) || catName.toLowerCase().includes(q))) return false;
+    if (state.fStatus && t.status !== state.fStatus) return false;
+    if (state.fCat && t.cat !== state.fCat) return false;
+    if (state.fDate === 'today' && t.date !== todayStr()) return false;
+    if (state.fDate === 'week' && (t.date < ws || t.date > we)) return false;
+    if (state.fDate === 'late' && !isLate(t)) return false;
+    return true;
+  }).sort(sortByDue);
+}
+
+function taskRow(t) {
+  const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
+  const done = t.status === 'done';
+  const late = isLate(t);
+  const sd = t.subs.filter(s => s.d).length;
+  let subs = '';
+  if (t.subs.length) {
+    subs = '<details class="mt-3"><summary class="inline-flex items-center gap-2 text-xs font-medium text-gray-500 hover:text-gray-900 cursor-pointer select-none"><i class="ph ph-list-checks text-base"></i>' + sd + '/' + t.subs.length + ' subtarefas<i class="ph ph-caret-down chev transition"></i></summary><ul class="mt-3 space-y-2 border-l-2 border-gray-100 pl-4">' +
+      t.subs.map((s, i) => '<li><label class="flex items-center gap-3 text-sm cursor-pointer"><input type="checkbox" data-action="toggle-sub" data-id="' + t.id + '" data-idx="' + i + '" ' + (s.d ? 'checked' : '') + ' class="w-4 h-4 accent-gray-900"><span class="' + (s.d ? 'line-through text-gray-400' : 'text-gray-700') + '">' + esc(s.t) + '</span></label></li>').join('') +
+      '</ul></details>';
+  }
+  return '<article class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 hover:shadow-md hover:border-gray-300 transition">' +
+    '<div class="flex items-start gap-3">' +
+    '<button data-action="toggle-done" data-id="' + t.id + '" class="mt-0.5 shrink-0" aria-label="Alternar conclusão"><i class="ph ' + (done ? 'ph-fill ph-check-circle text-gray-900' : 'ph-circle text-gray-300 hover:text-gray-500') + ' text-2xl"></i></button>' +
+    '<div class="min-w-0 flex-1">' +
+    '<h3 class="font-semibold ' + (done ? 'line-through text-gray-400' : 'text-gray-900') + '">' + esc(t.title) + '</h3>' +
+    '<div class="flex flex-wrap items-center gap-2 mt-2">' +
+    '<span class="text-xs font-medium rounded-full px-2.5 py-1 ' + c.tag + '">' + c.name + '</span>' +
+    '<span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 ' + p.chip + '"><i class="ph-bold ' + p.icon + '"></i>' + p.name + '</span>' +
+    '<span class="inline-flex items-center gap-1 text-xs ' + (late ? 'text-red-600 font-medium' : 'text-gray-500') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' às ' + t.time + (late ? ' · Atrasada' : '') + '</span>' +
+    '</div>' + subs + '</div>' +
+    '<div class="flex flex-col items-end gap-2 shrink-0">' +
+    '<select data-action="set-status" data-id="' + t.id + '" class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-900">' +
+    ORDER.map(s => '<option value="' + s + '" ' + (t.status === s ? 'selected' : '') + '>' + STATUS[s] + '</option>').join('') + '</select>' +
+    '<button data-action="delete" data-id="' + t.id + '" class="text-gray-300 hover:text-red-500 transition" aria-label="Excluir"><i class="ph ph-trash text-lg"></i></button>' +
+    '</div></div></article>';
+}
+
+function empty(msg) {
+  return '<div class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center text-sm text-gray-500"><i class="ph ph-tray text-3xl text-gray-300 block mb-2"></i>' + msg + '</div>';
+}
+
+function kanbanCard(t) {
+  const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
+  const i = ORDER.indexOf(t.status);
+  const sd = t.subs.filter(s => s.d).length;
+  return '<article class="bg-white border border-gray-200 rounded-xl shadow-sm p-3.5 hover:shadow-md hover:border-gray-300 transition">' +
+    '<div class="flex items-center justify-between mb-2"><span class="text-xs font-medium rounded-full px-2 py-0.5 ' + c.tag + '">' + c.name + '</span>' +
+    '<span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2 py-0.5 ' + p.chip + '">' + p.name + '</span></div>' +
+    '<h4 class="text-sm font-semibold mb-2 ' + (t.status === 'done' ? 'line-through text-gray-400' : '') + '">' + esc(t.title) + '</h4>' +
+    '<div class="flex items-center justify-between text-xs text-gray-500"><span class="inline-flex items-center gap-1 ' + (isLate(t) ? 'text-red-600 font-medium' : '') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' · ' + t.time + '</span>' +
+    (t.subs.length ? '<span class="inline-flex items-center gap-1"><i class="ph ph-list-checks"></i>' + sd + '/' + t.subs.length + '</span>' : '') + '</div>' +
+    '<div class="flex justify-between mt-3 pt-3 border-t border-gray-100">' +
+    '<button data-action="move" data-dir="-1" data-id="' + t.id + '" ' + (i === 0 ? 'disabled' : '') + ' class="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition" aria-label="Mover para a esquerda"><i class="ph ph-arrow-left"></i></button>' +
+    '<button data-action="move" data-dir="1" data-id="' + t.id + '" ' + (i === 2 ? 'disabled' : '') + ' class="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition" aria-label="Mover para a direita"><i class="ph ph-arrow-right"></i></button></div></article>';
+}
+
+function renderTasks() {
+  $$('[data-tab]').forEach(b => {
+    const on = b.dataset.tab === state.tab;
+    b.classList.toggle('bg-white', on);
+    b.classList.toggle('shadow-sm', on);
+    b.classList.toggle('text-gray-900', on);
+    b.classList.toggle('text-gray-500', !on);
+  });
+  ['list', 'kanban', 'calendar'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== state.tab));
+
+  const n = [state.fStatus, state.fCat, state.fDate].filter(Boolean).length;
+  const fc = $('#filter-count');
+  fc.textContent = n;
+  fc.classList.toggle('hidden', !n);
+  fc.classList.toggle('flex', !!n);
+
+  const list = filtered();
+  $('#tab-list').innerHTML = list.length ? list.map(taskRow).join('') : empty('Nenhuma tarefa encontrada com esses filtros.');
+
+  $('#kanban-board').innerHTML = ORDER.map(s => {
+    const col = list.filter(t => t.status === s);
+    const dot = s === 'todo' ? 'bg-gray-400' : s === 'doing' ? 'bg-gray-700' : 'bg-gray-900';
+    return '<div class="snap-start shrink-0 w-[85%] sm:w-80 bg-gray-100 rounded-2xl p-3 flex flex-col gap-3">' +
+      '<div class="flex items-center justify-between px-1"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ' + dot + '"></span><h3 class="text-sm font-semibold">' + STATUS[s] + '</h3></div><span class="text-xs font-medium bg-white text-gray-600 rounded-full px-2.5 py-0.5">' + col.length + '</span></div>' +
+      (col.length ? col.map(kanbanCard).join('') : '<div class="text-xs text-gray-400 text-center border border-dashed border-gray-300 rounded-xl py-8">Sem tarefas</div>') + '</div>';
+  }).join('');
+
+  renderCalendar(list);
+}
+
+function renderCalendar(list) {
+  const m = state.calMonth;
+  $('#cal-title').textContent = m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const first = new Date(m.getFullYear(), m.getMonth(), 1).getDay();
+  const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  let html = '';
+  for (let i = 0; i < first; i++) html += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = m.getFullYear() + '-' + pad(m.getMonth() + 1) + '-' + pad(d);
+    const dayTasks = list.filter(t => t.date === ds);
+    const sel = ds === state.calSel;
+    const isToday = ds === todayStr();
+    html += '<button data-action="cal-day" data-date="' + ds + '" class="aspect-square sm:aspect-auto sm:h-20 rounded-xl border flex flex-col items-center sm:items-start justify-start p-1.5 sm:p-2 transition ' +
+      (sel ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-100 hover:bg-gray-50 hover:border-gray-300') + '">' +
+      '<span class="text-sm font-medium ' + (isToday && !sel ? 'bg-gray-900 text-white rounded-full w-6 h-6 flex items-center justify-center' : '') + '">' + d + '</span>' +
+      '<span class="flex gap-0.5 mt-1 flex-wrap justify-center sm:justify-start">' +
+      dayTasks.slice(0, 4).map(t => '<span class="w-1.5 h-1.5 rounded-full ' + (CATS[t.cat] || CATS.estudos).dot + '"></span>').join('') + '</span>' +
+      (dayTasks.length ? '<span class="hidden sm:block text-[11px] mt-auto ' + (sel ? 'text-gray-300' : 'text-gray-500') + '">' + dayTasks.length + (dayTasks.length > 1 ? ' tarefas' : ' tarefa') + '</span>' : '') + '</button>';
+  }
+  $('#cal-grid').innerHTML = html;
+  const sel = parseISO(state.calSel);
+  $('#cal-day-title').textContent = sel.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#cal-day-title').classList.add('capitalize');
+  const dl = list.filter(t => t.date === state.calSel);
+  $('#cal-day-list').innerHTML = dl.length ? dl.map(taskRow).join('') : empty('Nenhuma tarefa neste dia.');
+}
+
+function renderReports() {
+  $$('[data-period]').forEach(b => {
+    const on = b.dataset.period === state.period;
+    b.classList.toggle('bg-white', on);
+    b.classList.toggle('shadow-sm', on);
+    b.classList.toggle('text-gray-900', on);
+    b.classList.toggle('text-gray-500', !on);
+  });
+  const [ws, we] = weekRange();
+  const daily = state.period === 'daily';
+  const pt = tasks.filter(t => daily ? t.date === todayStr() : (t.date >= ws && t.date <= we));
+  const total = pt.length;
+  const cnt = s => pt.filter(t => t.status === s).length;
+  const done = cnt('done');
+  const rate = total ? Math.round(done / total * 100) : 0;
+  const late = pt.filter(isLate).length;
+
+  const card = (label, val, icon, dark) => '<div class="rounded-2xl border p-5 shadow-sm ' + (dark ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-200') + '"><div class="flex items-center justify-between mb-3"><span class="text-xs ' + (dark ? 'text-gray-300' : 'text-gray-500') + '">' + label + '</span><i class="ph ' + icon + ' text-lg ' + (dark ? 'text-gray-300' : 'text-gray-400') + '"></i></div><p class="text-3xl font-bold">' + val + '</p></div>';
+  $('#rep-cards').innerHTML = card(daily ? 'Tarefas hoje' : 'Tarefas na semana', total, 'ph-stack') + card('Concluídas', done, 'ph-check-circle') + card('Taxa de conclusão', rate + '%', 'ph-trend-up', true) + card('Atrasadas', late, 'ph-warning');
+
+  const shade = { todo: 'bg-gray-300', doing: 'bg-gray-500', done: 'bg-gray-900' };
+  $('#rep-status').innerHTML = ORDER.map(s => {
+    const v = cnt(s), pct = total ? Math.round(v / total * 100) : 0;
+    return '<div><div class="flex justify-between text-sm mb-2"><span class="font-medium">' + STATUS[s] + '</span><span class="text-gray-500">' + v + ' · ' + pct + '%</span></div><div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="h-full rounded-full ' + shade[s] + '" style="width:' + pct + '%;transition:width .6s"></div></div></div>';
+  }).join('');
+
+  if (daily) {
+    $('#rep-chart-title').textContent = 'Tarefas de hoje por prioridade';
+    const max = Math.max(1, ...Object.keys(PRI).map(k => pt.filter(t => t.pri === k).length));
+    $('#rep-chart').innerHTML = '<div class="flex items-end justify-around gap-4 h-48">' + Object.keys(PRI).map(k => {
+      const v = pt.filter(t => t.pri === k).length;
+      return '<div class="flex flex-col items-center gap-2 flex-1 h-full justify-end"><span class="text-sm font-semibold">' + v + '</span><div class="w-full max-w-[56px] rounded-t-xl bg-gray-900" style="height:' + Math.max(6, v / max * 100) + '%"></div><span class="text-xs text-gray-500">' + PRI[k].name + '</span></div>';
+    }).join('') + '</div>';
+  } else {
+    $('#rep-chart-title').textContent = 'Produtividade da semana';
+    const names = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const ws0 = parseISO(ws);
+    const data = names.map((n, i) => {
+      const d = iso(new Date(ws0.getFullYear(), ws0.getMonth(), ws0.getDate() + i));
+      const day = tasks.filter(t => t.date === d);
+      return { n, d, total: day.length, done: day.filter(t => t.status === 'done').length };
+    });
+    const max = Math.max(1, ...data.map(x => x.total));
+    $('#rep-chart').innerHTML = '<div class="flex items-end justify-between gap-2 h-48">' + data.map(x =>
+      '<div class="flex flex-col items-center gap-2 flex-1 h-full justify-end"><span class="text-xs font-semibold">' + x.done + '/' + x.total + '</span><div class="w-full max-w-[40px] rounded-t-lg bg-gray-200 relative flex items-end overflow-hidden" style="height:' + Math.max(6, x.total / max * 100) + '%"><div class="w-full bg-gray-900" style="height:' + (x.total ? x.done / x.total * 100 : 0) + '%"></div></div><span class="text-xs ' + (x.d === todayStr() ? 'font-bold text-gray-900' : 'text-gray-500') + '">' + x.n + '</span></div>'
+    ).join('') + '</div><p class="text-xs text-gray-500 mt-4 flex items-center gap-4"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-gray-900"></span>Concluídas</span><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-gray-200"></span>Total</span></p>';
+  }
+
+  $('#rep-cats').innerHTML = Object.keys(CATS).map(k => {
+    const all = pt.filter(t => t.cat === k).length;
+    const pct = total ? Math.round(all / total * 100) : 0;
+    return '<div><div class="flex justify-between text-sm mb-2"><span class="inline-flex items-center gap-2 font-medium"><span class="w-2.5 h-2.5 rounded-full ' + CATS[k].dot + '"></span>' + CATS[k].name + '</span><span class="text-gray-500">' + all + '</span></div><div class="h-2.5 bg-gray-100 rounded-full overflow-hidden"><div class="h-full rounded-full ' + CATS[k].bar + '" style="width:' + pct + '%;transition:width .6s"></div></div></div>';
+  }).join('');
+}
+
+function renderSync() {
+  $('#sync-list').innerHTML = sync.map(s => {
+    const b = SYNC_BADGE[s.status];
+    let btn;
+    if (s.status === 'off') btn = '<button data-action="sync-connect" data-id="' + s.id + '" class="rounded-xl bg-gray-900 text-white px-4 py-2 text-sm font-medium hover:bg-gray-700 transition">Conectar</button>';
+    else if (s.status === 'error') btn = '<button data-action="sync-connect" data-id="' + s.id + '" class="rounded-xl bg-gray-900 text-white px-4 py-2 text-sm font-medium hover:bg-gray-700 transition">Tentar novamente</button>';
+    else if (s.status === 'pending') btn = '<button disabled class="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-400">Sincronizando...</button>';
+    else btn = '<button data-action="sync-disconnect" data-id="' + s.id + '" class="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 transition">Desconectar</button>';
+    return '<div class="flex flex-col sm:flex-row sm:items-center gap-4 border border-gray-200 rounded-2xl p-4 hover:border-gray-300 transition">' +
+      '<div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"><i class="ph ' + s.icon + ' text-2xl text-gray-700"></i></div>' +
+      '<div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><p class="font-semibold">' + s.name + '</p><span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 ' + b.cls + '"><i class="ph-fill ' + b.icon + '"></i>' + b.label + '</span></div><p class="text-xs text-gray-500 mt-1">' + s.info + '</p></div>' + btn + '</div>';
+  }).join('');
+}
+
+function buildFormOptions() {
+  $('#n-priority').innerHTML = Object.keys(PRI).map((k, i) =>
+    '<label class="cursor-pointer"><input type="radio" name="priority" value="' + k + '" class="sr-only peer" ' + (k === 'media' ? 'checked' : '') + '><div class="flex items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 text-sm font-medium text-gray-600 peer-checked:bg-gray-900 peer-checked:text-white peer-checked:border-gray-900 hover:bg-gray-50 peer-checked:hover:bg-gray-900 transition"><i class="ph-bold ' + PRI[k].icon + '"></i>' + PRI[k].name + '</div></label>'
+  ).join('');
+  $('#n-category').innerHTML = Object.keys(CATS).map((k, i) =>
+    '<label class="cursor-pointer"><input type="radio" name="category" value="' + k + '" class="sr-only peer" ' + (i === 0 ? 'checked' : '') + '><div class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 peer-checked:ring-2 peer-checked:ring-gray-900 peer-checked:text-gray-900 peer-checked:bg-gray-50 hover:bg-gray-50 transition"><span class="w-3 h-3 rounded-full ' + CATS[k].dot + '"></span>' + CATS[k].name + '</div></label>'
+  ).join('');
+  $('#f-cat').innerHTML = '<option value="">Todas</option>' + Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].name + '</option>').join('');
+}
+
+function addSubRow(text) {
+  const row = document.createElement('div');
+  row.className = 'sub-row flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2';
+  row.innerHTML = '<input type="checkbox" class="sub-check w-4 h-4 accent-gray-900 shrink-0"><input type="text" value="' + esc(text || '') + '" placeholder="Descreva a subtarefa" class="sub-text flex-1 min-w-0 bg-transparent text-sm py-1 focus:outline-none"><button type="button" data-action="sub-remove" class="text-gray-400 hover:text-red-500 transition" aria-label="Remover subtarefa"><i class="ph ph-x text-lg"></i></button>';
+  $('#n-sub-list').appendChild(row);
+  row.querySelector('.sub-text').focus();
+}
+
+function renderFormRem() {
+  $('#n-rem-list').innerHTML = state.formRem.map((r, i) =>
+    '<span class="inline-flex items-center gap-2 bg-gray-100 text-gray-700 text-xs font-medium rounded-full pl-3 pr-2 py-1.5"><i class="ph ph-bell"></i>' + fmtRem(r) + '<button type="button" data-action="rem-remove" data-idx="' + i + '" class="w-5 h-5 rounded-full hover:bg-gray-300 flex items-center justify-center" aria-label="Remover lembrete"><i class="ph ph-x"></i></button></span>'
+  ).join('');
+}
+
+function resetForm() {
+  $('#task-form').reset();
+  $('#n-date').value = todayStr();
+  $('#n-time').value = '09:00';
+  $('#n-sub-list').innerHTML = '';
+  state.formRem = [];
+  renderFormRem();
+}
+
+document.addEventListener('click', async e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { showView(nav.dataset.nav); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { showView(go.dataset.go); return; }
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { state.tab = tab.dataset.tab; renderTasks(); return; }
+  const per = e.target.closest('[data-period]');
+  if (per) { state.period = per.dataset.period; renderReports(); return; }
+
+  const el = e.target.closest('[data-action]');
+  if (!el || el.tagName === 'SELECT' || el.type === 'checkbox') return;
+  const id = Number(el.dataset.id);
+  const t = tasks.find(x => x.id === id);
+
+  switch (el.dataset.action) {
+    case 'toggle-done': {
+      const nextStatus = t.status === 'done' ? 'todo' : 'done';
+      try {
+        await apiFetch(`/tasks/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus })
+        });
+        t.status = nextStatus;
+        renderAll();
+      } catch (err) {
+        toast(err.message, 'ph-warning');
+      }
+      break;
+    }
+    case 'move': {
+      const i = ORDER.indexOf(t.status) + Number(el.dataset.dir);
+      if (i >= 0 && i < 3) {
+        const nextStatus = ORDER[i];
+        try {
+          await apiFetch(`/tasks/${id}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: nextStatus })
+          });
+          t.status = nextStatus;
+          renderAll();
+        } catch (err) {
+          toast(err.message, 'ph-warning');
+        }
+      }
+      break;
+    }
+    case 'delete': {
+      try {
+        await apiFetch(`/tasks/${id}`, { method: 'DELETE' });
+        tasks = tasks.filter(x => x.id !== id);
+        renderAll();
+        toast('Tarefa excluída com sucesso', 'ph-trash');
+      } catch (err) {
+        toast(err.message, 'ph-warning');
+      }
+      break;
+    }
+    case 'cal-day':
+      state.calSel = el.dataset.date; renderTasks(); break;
+    case 'sub-remove':
+      el.closest('.sub-row').remove(); break;
+    case 'rem-remove':
+      state.formRem.splice(Number(el.dataset.idx), 1); renderFormRem(); break;
+    case 'sync-connect': {
+      const s = sync.find(x => x.id === el.dataset.id);
+      s.status = 'pending'; s.info = 'Autorizando conta...';
+      renderSync();
+      setTimeout(() => { s.status = 'synced'; s.info = 'Última sincronização agora mesmo'; renderSync(); toast(s.name + ' sincronizado'); }, 1600);
+      break;
+    }
+    case 'sync-disconnect': {
+      const s = sync.find(x => x.id === el.dataset.id);
+      s.status = 'off'; s.info = 'Não conectado';
+      renderSync(); toast(s.name + ' desconectado', 'ph-plugs'); break;
+    }
+  }
+});
+
+document.addEventListener('change', async e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const id = Number(el.dataset.id);
+  const t = tasks.find(x => x.id === id);
+
+  if (el.dataset.action === 'set-status') {
+    const nextStatus = el.value;
+    try {
+      await apiFetch(`/tasks/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus })
+      });
+      t.status = nextStatus;
+      renderAll();
+    } catch (err) {
+      toast(err.message, 'ph-warning');
+    }
+  } else if (el.dataset.action === 'toggle-sub') {
+    t.subs[Number(el.dataset.idx)].d = el.checked;
+    renderAll();
+  }
+});
+
+$('#search').addEventListener('input', e => { state.q = e.target.value; renderTasks(); });
+$('#filter-btn').addEventListener('click', () => $('#filter-panel').classList.toggle('hidden'));
+$('#f-status').addEventListener('change', e => { state.fStatus = e.target.value; renderTasks(); });
+$('#f-cat').addEventListener('change', e => { state.fCat = e.target.value; renderTasks(); });
+$('#f-date').addEventListener('change', e => { state.fDate = e.target.value; renderTasks(); });
+$('#f-clear').addEventListener('click', () => {
+  state.fStatus = state.fCat = state.fDate = '';
+  $('#f-status').value = ''; $('#f-cat').value = ''; $('#f-date').value = '';
+  renderTasks();
+});
+
+$('#cal-prev').addEventListener('click', () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() - 1, 1); renderTasks(); });
+$('#cal-next').addEventListener('click', () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + 1, 1); renderTasks(); });
+$('#cal-today').addEventListener('click', () => { const n = new Date(); state.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); state.calSel = todayStr(); renderTasks(); });
+
+$('#n-sub-add').addEventListener('click', () => addSubRow(''));
+$('#n-rem-add').addEventListener('click', () => {
+  const v = $('#n-rem').value;
+  if (!v) { toast('Escolha data e hora do lembrete', 'ph-warning'); return; }
+  if (!state.formRem.includes(v)) state.formRem.push(v);
+  state.formRem.sort();
+  $('#n-rem').value = '';
+  renderFormRem();
+});
+$('#n-cancel').addEventListener('click', () => showView('tasks'));
+
+$('#task-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('#n-title').value.trim();
+  const date = $('#n-date').value;
+  if (!title) { toast('Informe o título da tarefa', 'ph-warning'); $('#n-title').focus(); return; }
+  if (!date) { toast('Informe a data da tarefa', 'ph-warning'); $('#n-date').focus(); return; }
+
+  const subs = $$('.sub-row').map(r => ({
+    title: r.querySelector('.sub-text').value.trim(),
+    is_done: r.querySelector('.sub-check').checked
+  })).filter(s => s.title);
+
+  const payload = {
+    title,
+    date,
+    time: $('#n-time').value || '09:00',
+    priority: document.querySelector('input[name="priority"]:checked').value,
+    category: document.querySelector('input[name="category"]:checked').value,
+    status: $('#n-status').value,
+    subtasks: subs,
+    reminders: state.formRem.slice()
+  };
+
+  try {
+    await apiFetch('/tasks', { method: 'POST', body: JSON.stringify(payload) });
+    toast('Tarefa salva no banco de dados!');
+    await loadTasksFromAPI();
+    state.tab = 'list';
+    showView('tasks');
+  } catch (err) {
+    toast(err.message, 'ph-warning');
+  }
+});
+
+$('#profile-form').addEventListener('submit', e => {
+  e.preventDefault();
+  currentUser.name = $('#p-name').value.trim() || 'Estudante';
+  currentUser.email = $('#p-email').value.trim();
+  updateProfileUI();
+  renderHome();
+  toast('Perfil atualizado localmente');
+});
+
+buildFormOptions();
+showView('home');
+</script>
+</body>
+</html>
