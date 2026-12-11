@@ -191,6 +191,34 @@ def create_task(task_data: schemas.TaskCreate, current_user: models.User = Depen
     db.refresh(task)
     return task
 
+@app.put("/api/tasks/{task_id}", response_model=schemas.TaskResponse)
+def update_task(task_id: int, task_data: schemas.TaskCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    task = db.query(models.Task).filter(models.Task.id == task_id, models.Task.user_id == current_user.id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+
+    task.title = task_data.title
+    task.date = task_data.date
+    task.time = task_data.time
+    task.priority = task_data.priority
+    task.status = task_data.status
+    task.category = task_data.category
+    task.location_name = task_data.location_name
+    task.latitude = task_data.latitude
+    task.longitude = task_data.longitude
+
+    db.query(models.Subtask).filter(models.Subtask.task_id == task.id).delete()
+    for sub in task_data.subtasks:
+        db.add(models.Subtask(task_id=task.id, title=sub.title, is_done=sub.is_done))
+
+    db.query(models.Reminder).filter(models.Reminder.task_id == task.id).delete()
+    for rem in task_data.reminders:
+        db.add(models.Reminder(task_id=task.id, remind_at=rem))
+
+    db.commit()
+    db.refresh(task)
+    return task
+
 @app.patch("/api/tasks/{task_id}/status", response_model=schemas.TaskResponse)
 def update_task_status(task_id: int, status_update: schemas.TaskStatusUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     task = db.query(models.Task).filter(models.Task.id == task_id, models.Task.user_id == current_user.id).first()

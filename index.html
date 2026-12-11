@@ -83,6 +83,57 @@ details[open] .chev { transform: rotate(180deg); }
   </div>
 </div>
 
+<div id="focus-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 border border-gray-200">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center"><i class="ph-bold ph-timer text-lg"></i></span>
+        <span class="font-bold text-base">Modo Foco</span>
+      </div>
+      <button id="focus-close" type="button" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500" aria-label="Fechar Modo Foco"><i class="ph ph-x text-lg"></i></button>
+    </div>
+
+    <div class="inline-flex bg-gray-100 rounded-xl p-1 w-full mb-5">
+      <button type="button" data-fmode="focus" class="flex-1 py-2 rounded-lg text-xs font-semibold transition">Foco (25 min)</button>
+      <button type="button" data-fmode="break" class="flex-1 py-2 rounded-lg text-xs font-semibold transition">Pausa (5 min)</button>
+    </div>
+
+    <div class="text-center mb-5">
+      <span id="focus-cat" class="text-xs font-medium rounded-full px-2.5 py-1 bg-gray-100 text-gray-700">Estudos</span>
+      <h3 id="focus-task-title" class="font-bold text-lg text-gray-900 mt-2 line-clamp-2">Tarefa em andamento</h3>
+    </div>
+
+    <div class="relative w-48 h-48 mx-auto mb-6">
+      <svg viewBox="0 0 128 128" class="w-full h-full -rotate-90">
+        <circle cx="64" cy="64" r="54" fill="none" stroke="#f3f4f6" stroke-width="10"></circle>
+        <circle id="focus-ring" cx="64" cy="64" r="54" fill="none" stroke="#111827" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="0" style="transition: stroke-dashoffset .4s linear"></circle>
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center">
+        <span id="focus-clock" class="text-4xl font-bold tracking-tight font-mono">25:00</span>
+        <span id="focus-state-label" class="text-xs text-gray-500 mt-1">Pronto para iniciar</span>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-5">
+      <button id="focus-toggle" type="button" class="flex-1 inline-flex items-center justify-center gap-2 bg-gray-900 text-white rounded-xl py-3 text-sm font-medium hover:bg-gray-700 transition">
+        <i class="ph-fill ph-play text-lg"></i><span>Iniciar</span>
+      </button>
+      <button id="focus-reset" type="button" class="px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-100 transition" aria-label="Reiniciar tempo">
+        <i class="ph ph-arrow-counter-clockwise text-lg"></i>
+      </button>
+    </div>
+
+    <div id="focus-subs-box" class="hidden border-t border-gray-100 pt-4 mb-4">
+      <p class="text-xs font-semibold text-gray-500 mb-2">Subtarefas desta sessão</p>
+      <ul id="focus-subs-list" class="space-y-2 max-h-36 overflow-y-auto"></ul>
+    </div>
+
+    <button id="focus-complete-task" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 py-2.5 text-xs font-semibold hover:bg-gray-100 transition">
+      <i class="ph-bold ph-check-circle text-base"></i> Concluir esta tarefa agora
+    </button>
+  </div>
+</div>
+
 <aside class="hidden md:flex fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200 flex-col p-5 z-30">
   <div class="flex items-center gap-3 px-2 mb-8">
     <div class="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center">
@@ -276,7 +327,7 @@ details[open] .chev { transform: rotate(180deg); }
 
     <section id="view-new" class="hidden">
       <div class="max-w-2xl mx-auto">
-        <h1 class="text-2xl md:text-3xl font-bold tracking-tight mb-6">Nova Tarefa</h1>
+        <h1 id="form-view-title" class="text-2xl md:text-3xl font-bold tracking-tight mb-6">Nova Tarefa</h1>
         <form id="task-form" class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 md:p-8 space-y-6">
           <div>
             <label for="n-title" class="block text-sm font-medium mb-2">Título</label>
@@ -332,7 +383,7 @@ details[open] .chev { transform: rotate(180deg); }
 
           <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
             <button type="button" id="n-cancel" class="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 transition">Cancelar</button>
-            <button type="submit" class="flex-1 rounded-xl bg-gray-900 text-white py-3 text-sm font-medium shadow-sm hover:bg-gray-700 transition">Salvar tarefa</button>
+            <button type="submit" id="n-submit-btn" class="flex-1 rounded-xl bg-gray-900 text-white py-3 text-sm font-medium shadow-sm hover:bg-gray-700 transition">Salvar tarefa</button>
           </div>
         </form>
       </div>
@@ -341,9 +392,17 @@ details[open] .chev { transform: rotate(180deg); }
     <section id="view-reports" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Relatórios</h1>
-        <div class="inline-flex bg-gray-200/70 rounded-xl p-1">
-          <button data-period="daily" class="px-5 py-2 rounded-lg text-sm font-medium transition">Diário</button>
-          <button data-period="weekly" class="px-5 py-2 rounded-lg text-sm font-medium transition">Semanal</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-gray-200/70 rounded-xl p-1">
+            <button data-period="daily" class="px-4 py-2 rounded-lg text-sm font-medium transition">Diário</button>
+            <button data-period="weekly" class="px-4 py-2 rounded-lg text-sm font-medium transition">Semanal</button>
+          </div>
+          <button id="export-csv-btn" type="button" class="inline-flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 shadow-sm transition">
+            <i class="ph ph-file-csv text-base"></i> Exportar CSV
+          </button>
+          <button id="export-ics-btn" type="button" class="inline-flex items-center gap-1.5 bg-gray-900 text-white rounded-xl px-3.5 py-2 text-xs font-semibold hover:bg-gray-700 shadow-sm transition">
+            <i class="ph ph-calendar-plus text-base"></i> Agenda (.ics)
+          </button>
         </div>
       </div>
 
@@ -438,14 +497,14 @@ details[open] .chev { transform: rotate(180deg); }
 <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-gray-900 text-white text-sm font-medium rounded-xl shadow-lg px-5 py-3"></div>
 
 <script>
-const API_URL = '/api';
+const API_URL = 'https://organizai-v8zf.onrender.com/api';
 let authToken = localStorage.getItem('organizai_token') || null;
 
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const todayStr = () => iso(new Date());
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtShort = s => { const [y, m, d] = s.split('-'); return d + '/' + m; };
 const fmtRem = s => { const [d, t] = s.split('T'); return fmtShort(d) + ' às ' + t; };
@@ -468,7 +527,20 @@ const ORDER = ['todo', 'doing', 'done'];
 let tasks = [];
 let currentUser = { name: 'Estudante', email: 'estudante@organizai.app' };
 
-const state = { view: 'home', tab: 'list', period: 'weekly', q: '', fStatus: '', fCat: '', fDate: '', calMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1), calSel: todayStr(), formRem: [] };
+const state = {
+  view: 'home',
+  tab: 'list',
+  period: 'weekly',
+  q: '',
+  fStatus: '',
+  fCat: '',
+  fDate: '',
+  calMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  calSel: todayStr(),
+  formRem: [],
+  editingTaskId: null
+};
+
 const sync = [
   { id: 'google', name: 'Google Calendar', icon: 'ph-google-logo', status: 'synced', info: 'Última sincronização há 5 minutos' },
   { id: 'outlook', name: 'Outlook Calendar', icon: 'ph-microsoft-outlook-logo', status: 'error', info: 'Falha na autenticação da conta' },
@@ -481,6 +553,15 @@ const SYNC_BADGE = {
   off: { label: 'Desconectado', cls: 'bg-gray-100 text-gray-500', icon: 'ph-plugs' }
 };
 
+const focusState = {
+  taskId: null,
+  mode: 'focus',
+  totalSec: 25 * 60,
+  remSec: 25 * 60,
+  running: false,
+  timer: null
+};
+
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -491,6 +572,22 @@ function toast(msg, icon) {
   t.classList.add('flex');
   clearTimeout(toast.h);
   toast.h = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  } catch (e) {}
 }
 
 async function apiFetch(endpoint, options = {}) {
@@ -535,6 +632,7 @@ async function loadTasksFromAPI() {
       subs: (t.subtasks || []).map(s => ({ id: s.id, t: s.title, d: s.is_done }))
     }));
     renderAll();
+    if (focusState.taskId) renderFocusSubs();
   } catch (err) {
     toast(err.message, 'ph-warning');
   }
@@ -618,12 +716,136 @@ async function handleGoogleLogin(response) {
 }
 
 function logout() {
+  stopFocusTimer();
+  $('#focus-modal').classList.add('hidden');
+  $('#focus-modal').classList.remove('flex');
   localStorage.removeItem('organizai_token');
   authToken = null;
   authModal.classList.remove('hidden');
 }
 
 $('#logout-btn').addEventListener('click', logout);
+
+function openFocusModal(taskId) {
+  const t = tasks.find(x => x.id === taskId);
+  if (!t) return;
+  focusState.taskId = taskId;
+  const c = CATS[t.cat] || CATS.estudos;
+  $('#focus-cat').className = 'text-xs font-medium rounded-full px-2.5 py-1 ' + c.tag;
+  $('#focus-cat').textContent = c.name;
+  $('#focus-task-title').textContent = t.title;
+  setFocusMode('focus');
+  renderFocusSubs();
+  $('#focus-modal').classList.remove('hidden');
+  $('#focus-modal').classList.add('flex');
+}
+
+function closeFocusModal() {
+  stopFocusTimer();
+  focusState.taskId = null;
+  $('#focus-modal').classList.add('hidden');
+  $('#focus-modal').classList.remove('flex');
+}
+
+function setFocusMode(mode) {
+  stopFocusTimer();
+  focusState.mode = mode;
+  focusState.totalSec = mode === 'focus' ? 25 * 60 : 5 * 60;
+  focusState.remSec = focusState.totalSec;
+  $$('[data-fmode]').forEach(b => {
+    const on = b.dataset.fmode === mode;
+    b.classList.toggle('bg-white', on);
+    b.classList.toggle('shadow-sm', on);
+    b.classList.toggle('text-gray-900', on);
+    b.classList.toggle('text-gray-500', !on);
+  });
+  $('#focus-state-label').textContent = mode === 'focus' ? 'Pronto para focar' : 'Pausa para descanso';
+  updateFocusDisplay();
+}
+
+function updateFocusDisplay() {
+  const m = Math.floor(focusState.remSec / 60);
+  const s = focusState.remSec % 60;
+  $('#focus-clock').textContent = pad(m) + ':' + pad(s);
+  const pct = focusState.totalSec ? (focusState.remSec / focusState.totalSec) : 0;
+  $('#focus-ring').style.strokeDashoffset = (339.29 * (1 - pct)).toFixed(2);
+  const btn = $('#focus-toggle');
+  btn.innerHTML = focusState.running
+    ? '<i class="ph-fill ph-pause text-lg"></i><span>Pausar</span>'
+    : '<i class="ph-fill ph-play text-lg"></i><span>Iniciar</span>';
+}
+
+function stopFocusTimer() {
+  focusState.running = false;
+  if (focusState.timer) {
+    clearInterval(focusState.timer);
+    focusState.timer = null;
+  }
+  updateFocusDisplay();
+}
+
+function toggleFocusTimer() {
+  if (focusState.running) {
+    stopFocusTimer();
+    $('#focus-state-label').textContent = 'Pausado';
+    return;
+  }
+  focusState.running = true;
+  $('#focus-state-label').textContent = focusState.mode === 'focus' ? 'Em sessão de foco...' : 'Descansando...';
+  updateFocusDisplay();
+  focusState.timer = setInterval(() => {
+    if (focusState.remSec > 0) {
+      focusState.remSec -= 1;
+      updateFocusDisplay();
+    } else {
+      stopFocusTimer();
+      playBeep();
+      if (focusState.mode === 'focus') {
+        toast('Ciclo de foco concluído! Hora de descansar.', 'ph-timer');
+        setFocusMode('break');
+      } else {
+        toast('Pausa finalizada! Pronto para outro ciclo.', 'ph-timer');
+        setFocusMode('focus');
+      }
+    }
+  }, 1000);
+}
+
+function renderFocusSubs() {
+  const t = tasks.find(x => x.id === focusState.taskId);
+  const box = $('#focus-subs-box');
+  if (!t || !t.subs.length) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  $('#focus-subs-list').innerHTML = t.subs.map((s, i) =>
+    '<li><label class="flex items-center gap-3 text-sm cursor-pointer bg-gray-50 rounded-xl px-3 py-2"><input type="checkbox" data-action="toggle-sub" data-id="' + t.id + '" data-subtask-id="' + s.id + '" data-idx="' + i + '" ' + (s.d ? 'checked' : '') + ' class="w-4 h-4 accent-gray-900"><span class="' + (s.d ? 'line-through text-gray-400' : 'text-gray-700') + '">' + esc(s.t) + '</span></label></li>'
+  ).join('');
+}
+
+$('#focus-close').addEventListener('click', closeFocusModal);
+$('#focus-toggle').addEventListener('click', toggleFocusTimer);
+$('#focus-reset').addEventListener('click', () => setFocusMode(focusState.mode));
+$$('[data-fmode]').forEach(b => b.addEventListener('click', () => setFocusMode(b.dataset.fmode)));
+
+$('#focus-complete-task').addEventListener('click', async () => {
+  const id = focusState.taskId;
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  try {
+    await apiFetch(`/tasks/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'done' })
+    });
+    t.status = 'done';
+    closeFocusModal();
+    renderAll();
+    toast('Tarefa concluída com sucesso!');
+  } catch (err) {
+    toast(err.message, 'ph-warning');
+  }
+});
 
 function isLate(t) { return t.status !== 'done' && t.date < todayStr(); }
 function relDate(t) {
@@ -640,7 +862,7 @@ function weekRange() {
 }
 function sortByDue(a, b) { return (a.date + a.time).localeCompare(b.date + b.time); }
 
-function showView(id) {
+function showView(id, keepEdit) {
   state.view = id;
   $$('main section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + id));
   $$('[data-nav]').forEach(b => {
@@ -658,8 +880,32 @@ function showView(id) {
   });
   $('#fab').classList.toggle('hidden', id !== 'home');
   window.scrollTo({ top: 0 });
-  if (id === 'new') resetForm();
+  if (id === 'new' && !keepEdit) resetForm();
   renderAll();
+}
+
+function openEditTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  resetForm();
+  state.editingTaskId = id;
+  $('#form-view-title').textContent = 'Editar Tarefa';
+  $('#n-submit-btn').textContent = 'Salvar alterações';
+  $('#n-title').value = t.title;
+  $('#n-date').value = t.date;
+  $('#n-time').value = t.time || '09:00';
+  $('#n-status').value = t.status || 'todo';
+
+  const priRadio = document.querySelector(`input[name="priority"][value="${t.pri}"]`);
+  if (priRadio) priRadio.checked = true;
+  const catRadio = document.querySelector(`input[name="category"][value="${t.cat}"]`);
+  if (catRadio) catRadio.checked = true;
+
+  state.formRem = (t.rem || []).slice();
+  renderFormRem();
+  (t.subs || []).forEach(s => addSubRow(s.t, s.d));
+
+  showView('new', true);
 }
 
 function renderAll() {
@@ -701,11 +947,14 @@ function renderHome() {
 function miniCard(t) {
   const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
   const late = isLate(t);
-  return '<article class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 hover:shadow-md hover:border-gray-300 transition cursor-pointer" data-go="tasks">' +
+  return '<article class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 hover:shadow-md hover:border-gray-300 transition">' +
     '<div class="flex items-center justify-between mb-3"><span class="text-xs font-medium rounded-full px-2.5 py-1 ' + c.tag + '">' + c.name + '</span>' +
     '<span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 ' + p.chip + '"><i class="ph-bold ' + p.icon + '"></i>' + p.name + '</span></div>' +
-    '<h3 class="font-semibold text-gray-900 mb-2">' + esc(t.title) + '</h3>' +
-    '<p class="text-xs inline-flex items-center gap-1 ' + (late ? 'text-red-600 font-medium' : 'text-gray-500') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' às ' + t.time + (late ? ' · Atrasada' : '') + '</p></article>';
+    '<h3 class="font-semibold text-gray-900 mb-2 cursor-pointer" data-go="tasks">' + esc(t.title) + '</h3>' +
+    '<div class="flex items-center justify-between">' +
+    '<p class="text-xs inline-flex items-center gap-1 ' + (late ? 'text-red-600 font-medium' : 'text-gray-500') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' às ' + t.time + (late ? ' · Atrasada' : '') + '</p>' +
+    '<button type="button" data-action="focus" data-id="' + t.id + '" class="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg px-2.5 py-1 transition"><i class="ph-bold ph-timer"></i> Focar</button>' +
+    '</div></article>';
 }
 
 function filtered() {
@@ -747,8 +996,11 @@ function taskRow(t) {
     '<div class="flex flex-col items-end gap-2 shrink-0">' +
     '<select data-action="set-status" data-id="' + t.id + '" class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-900">' +
     ORDER.map(s => '<option value="' + s + '" ' + (t.status === s ? 'selected' : '') + '>' + STATUS[s] + '</option>').join('') + '</select>' +
-    '<button data-action="delete" data-id="' + t.id + '" class="text-gray-300 hover:text-red-500 transition" aria-label="Excluir"><i class="ph ph-trash text-lg"></i></button>' +
-    '</div></div></article>';
+    '<div class="flex items-center gap-1.5">' +
+    (!done ? '<button type="button" data-action="focus" data-id="' + t.id + '" class="inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg px-2 py-1 transition" aria-label="Iniciar Modo Foco"><i class="ph-bold ph-timer"></i> Focar</button>' : '') +
+    '<button type="button" data-action="edit" data-id="' + t.id + '" class="text-gray-400 hover:text-gray-900 transition p-1" aria-label="Editar tarefa"><i class="ph ph-pencil-simple text-lg"></i></button>' +
+    '<button data-action="delete" data-id="' + t.id + '" class="text-gray-300 hover:text-red-500 transition p-1" aria-label="Excluir"><i class="ph ph-trash text-lg"></i></button>' +
+    '</div></div></div></article>';
 }
 
 function empty(msg) {
@@ -761,12 +1013,14 @@ function kanbanCard(t) {
   const sd = t.subs.filter(s => s.d).length;
   return '<article class="bg-white border border-gray-200 rounded-xl shadow-sm p-3.5 hover:shadow-md hover:border-gray-300 transition">' +
     '<div class="flex items-center justify-between mb-2"><span class="text-xs font-medium rounded-full px-2 py-0.5 ' + c.tag + '">' + c.name + '</span>' +
-    '<span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2 py-0.5 ' + p.chip + '">' + p.name + '</span></div>' +
+    '<div class="flex items-center gap-1.5"><span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2 py-0.5 ' + p.chip + '">' + p.name + '</span>' +
+    '<button type="button" data-action="edit" data-id="' + t.id + '" class="text-gray-400 hover:text-gray-900 p-0.5" aria-label="Editar tarefa"><i class="ph ph-pencil-simple text-sm"></i></button></div></div>' +
     '<h4 class="text-sm font-semibold mb-2 ' + (t.status === 'done' ? 'line-through text-gray-400' : '') + '">' + esc(t.title) + '</h4>' +
     '<div class="flex items-center justify-between text-xs text-gray-500"><span class="inline-flex items-center gap-1 ' + (isLate(t) ? 'text-red-600 font-medium' : '') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' · ' + t.time + '</span>' +
     (t.subs.length ? '<span class="inline-flex items-center gap-1"><i class="ph ph-list-checks"></i>' + sd + '/' + t.subs.length + '</span>' : '') + '</div>' +
-    '<div class="flex justify-between mt-3 pt-3 border-t border-gray-100">' +
+    '<div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">' +
     '<button data-action="move" data-dir="-1" data-id="' + t.id + '" ' + (i === 0 ? 'disabled' : '') + ' class="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition" aria-label="Mover para a esquerda"><i class="ph ph-arrow-left"></i></button>' +
+    (t.status !== 'done' ? '<button type="button" data-action="focus" data-id="' + t.id + '" class="inline-flex items-center gap-1 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg px-2.5 py-1.5 transition"><i class="ph-bold ph-timer"></i> Focar</button>' : '<span></span>') +
     '<button data-action="move" data-dir="1" data-id="' + t.id + '" ' + (i === 2 ? 'disabled' : '') + ' class="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition" aria-label="Mover para a direita"><i class="ph ph-arrow-right"></i></button></div></article>';
 }
 
@@ -882,6 +1136,64 @@ function renderReports() {
   }).join('');
 }
 
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+$('#export-csv-btn').addEventListener('click', () => {
+  if (!tasks.length) { toast('Nenhuma tarefa para exportar', 'ph-warning'); return; }
+  const rows = [['Titulo', 'Data', 'Hora', 'Prioridade', 'Categoria', 'Status', 'Subtarefas Concluidas']];
+  tasks.forEach(t => {
+    const sd = t.subs.filter(s => s.d).length + '/' + t.subs.length;
+    rows.push([
+      '"' + String(t.title).replace(/"/g, '""') + '"',
+      t.date,
+      t.time,
+      (PRI[t.pri] || PRI.media).name,
+      (CATS[t.cat] || CATS.estudos).name,
+      STATUS[t.status] || t.status,
+      sd
+    ]);
+  });
+  downloadFile('\uFEFF' + rows.map(r => r.join(';')).join('\n'), 'organizai-relatorio.csv', 'text/csv;charset=utf-8;');
+  toast('Relatório CSV baixado!');
+});
+
+$('#export-ics-btn').addEventListener('click', () => {
+  const pending = tasks.filter(t => t.status !== 'done');
+  if (!pending.length) { toast('Nenhuma tarefa pendente para exportar', 'ph-warning'); return; }
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Organizai//Agenda Estudante//PT',
+    'CALSCALE:GREGORIAN'
+  ];
+  pending.forEach(t => {
+    const dClean = t.date.replace(/-/g, '');
+    const tClean = (t.time || '09:00').replace(':', '') + '00';
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:organizai-${t.id}@organizai.app`,
+      `DTSTAMP:${dClean}T${tClean}`,
+      `DTSTART:${dClean}T${tClean}`,
+      `SUMMARY:${t.title.replace(/[\r\n]/g, ' ')}`,
+      `DESCRIPTION:Categoria: ${(CATS[t.cat] || CATS.estudos).name} | Prioridade: ${(PRI[t.pri] || PRI.media).name}`,
+      'END:VEVENT'
+    );
+  });
+  lines.push('END:VCALENDAR');
+  downloadFile(lines.join('\r\n'), 'organizai-agenda.ics', 'text/calendar;charset=utf-8;');
+  toast('Arquivo de agenda (.ics) baixado!');
+});
+
 function renderSync() {
   $('#sync-list').innerHTML = sync.map(s => {
     const b = SYNC_BADGE[s.status];
@@ -906,12 +1218,12 @@ function buildFormOptions() {
   $('#f-cat').innerHTML = '<option value="">Todas</option>' + Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].name + '</option>').join('');
 }
 
-function addSubRow(text) {
+function addSubRow(text, checked) {
   const row = document.createElement('div');
   row.className = 'sub-row flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2';
-  row.innerHTML = '<input type="checkbox" class="sub-check w-4 h-4 accent-gray-900 shrink-0"><input type="text" value="' + esc(text || '') + '" placeholder="Descreva a subtarefa" class="sub-text flex-1 min-w-0 bg-transparent text-sm py-1 focus:outline-none"><button type="button" data-action="sub-remove" class="text-gray-400 hover:text-red-500 transition" aria-label="Remover subtarefa"><i class="ph ph-x text-lg"></i></button>';
+  row.innerHTML = '<input type="checkbox" ' + (checked ? 'checked' : '') + ' class="sub-check w-4 h-4 accent-gray-900 shrink-0"><input type="text" value="' + esc(text || '') + '" placeholder="Descreva a subtarefa" class="sub-text flex-1 min-w-0 bg-transparent text-sm py-1 focus:outline-none"><button type="button" data-action="sub-remove" class="text-gray-400 hover:text-red-500 transition" aria-label="Remover subtarefa"><i class="ph ph-x text-lg"></i></button>';
   $('#n-sub-list').appendChild(row);
-  row.querySelector('.sub-text').focus();
+  if (!text) row.querySelector('.sub-text').focus();
 }
 
 function renderFormRem() {
@@ -921,6 +1233,9 @@ function renderFormRem() {
 }
 
 function resetForm() {
+  state.editingTaskId = null;
+  $('#form-view-title').textContent = 'Nova Tarefa';
+  $('#n-submit-btn').textContent = 'Salvar tarefa';
   $('#task-form').reset();
   $('#n-date').value = todayStr();
   $('#n-time').value = '09:00';
@@ -945,6 +1260,12 @@ document.addEventListener('click', async e => {
   const t = tasks.find(x => x.id === id);
 
   switch (el.dataset.action) {
+    case 'focus':
+      openFocusModal(id);
+      break;
+    case 'edit':
+      openEditTask(id);
+      break;
     case 'toggle-done': {
       const nextStatus = t.status === 'done' ? 'todo' : 'done';
       try {
@@ -1028,16 +1349,27 @@ document.addEventListener('change', async e => {
     }
   } else if (el.dataset.action === 'toggle-sub') {
     const subtask = t.subs[Number(el.dataset.idx)];
-    try {
-      const updated = await apiFetch(`/tasks/${id}/subtasks/${el.dataset.subtaskId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ is_done: el.checked })
-      });
-      subtask.d = updated.is_done;
-      renderAll();
-    } catch (err) {
-      el.checked = subtask.d;
-      toast(err.message, 'ph-warning');
+    const nextDone = el.checked;
+    subtask.d = nextDone;
+    renderAll();
+    if (focusState.taskId === id) renderFocusSubs();
+
+    if (el.dataset.subtaskId && el.dataset.subtaskId !== 'undefined') {
+      try {
+        const updated = await apiFetch(`/tasks/${id}/subtasks/${el.dataset.subtaskId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_done: nextDone })
+        });
+        subtask.d = updated.is_done;
+        renderAll();
+        if (focusState.taskId === id) renderFocusSubs();
+      } catch (err) {
+        subtask.d = !nextDone;
+        el.checked = subtask.d;
+        renderAll();
+        if (focusState.taskId === id) renderFocusSubs();
+        toast(err.message, 'ph-warning');
+      }
     }
   }
 });
@@ -1057,7 +1389,7 @@ $('#cal-prev').addEventListener('click', () => { state.calMonth = new Date(state
 $('#cal-next').addEventListener('click', () => { state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + 1, 1); renderTasks(); });
 $('#cal-today').addEventListener('click', () => { const n = new Date(); state.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); state.calSel = todayStr(); renderTasks(); });
 
-$('#n-sub-add').addEventListener('click', () => addSubRow(''));
+$('#n-sub-add').addEventListener('click', () => addSubRow('', false));
 $('#n-rem-add').addEventListener('click', () => {
   const v = $('#n-rem').value;
   if (!v) { toast('Escolha data e hora do lembrete', 'ph-warning'); return; }
@@ -1066,7 +1398,7 @@ $('#n-rem-add').addEventListener('click', () => {
   $('#n-rem').value = '';
   renderFormRem();
 });
-$('#n-cancel').addEventListener('click', () => showView('tasks'));
+$('#n-cancel').addEventListener('click', () => { resetForm(); showView('tasks'); });
 
 $('#task-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1092,10 +1424,15 @@ $('#task-form').addEventListener('submit', async e => {
   };
 
   try {
-    await apiFetch('/tasks', { method: 'POST', body: JSON.stringify(payload) });
-    toast('Tarefa salva no banco de dados!');
+    if (state.editingTaskId) {
+      await apiFetch(`/tasks/${state.editingTaskId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      toast('Tarefa atualizada com sucesso!');
+    } else {
+      await apiFetch('/tasks', { method: 'POST', body: JSON.stringify(payload) });
+      toast('Tarefa salva no banco de dados!');
+    }
+    resetForm();
     await loadTasksFromAPI();
-    state.tab = 'list';
     showView('tasks');
   } catch (err) {
     toast(err.message, 'ph-warning');
