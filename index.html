@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/@phosphor-icons/web"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
 </script>
@@ -51,6 +52,31 @@ details[open] .chev { transform: rotate(180deg); }
 
       <button type="submit" id="auth-submit-btn" class="w-full bg-gray-900 text-white font-medium rounded-xl py-3 text-sm hover:bg-gray-700 transition">Entrar</button>
     </form>
+
+    <div class="relative my-5">
+      <div class="absolute inset-0 flex items-center">
+        <div class="w-full border-t border-gray-200"></div>
+      </div>
+      <div class="relative flex justify-center text-xs">
+        <span class="bg-white px-2 text-gray-400">ou continue com</span>
+      </div>
+    </div>
+
+    <div class="flex justify-center">
+      <div id="g_id_onload"
+           data-client_id="560685519209-a69ehibf9seoh9cesg0jjg56aeplo29r.apps.googleusercontent.com"
+           data-callback="handleGoogleLogin"
+           data-auto_prompt="false">
+      </div>
+      <div class="g_id_signin"
+           data-type="standard"
+           data-size="large"
+           data-theme="outline"
+           data-text="signin_with"
+           data-shape="rectangular"
+           data-logo_alignment="left">
+      </div>
+    </div>
 
     <div class="mt-4 text-center">
       <button id="auth-toggle-btn" type="button" class="text-xs font-medium text-gray-600 hover:text-gray-900">Não tem conta? Cadastre-se aqui</button>
@@ -420,7 +446,7 @@ const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const todayStr = () => iso(new Date());
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": "'" }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtShort = s => { const [y, m, d] = s.split('-'); return d + '/' + m; };
 const fmtRem = s => { const [d, t] = s.split('T'); return fmtShort(d) + ' às ' + t; };
@@ -573,6 +599,26 @@ authForm.addEventListener('submit', async (e) => {
     toast(err.message, 'ph-warning');
   }
 });
+
+async function handleGoogleLogin(response) {
+  try {
+    const data = await apiFetch('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential: response.credential })
+    });
+
+    authToken = data.access_token;
+    localStorage.setItem('organizai_token', authToken);
+    currentUser = data.user;
+    updateProfileUI();
+
+    authModal.classList.add('hidden');
+    toast('Autenticado com Google com sucesso');
+    loadTasksFromAPI();
+  } catch (err) {
+    toast(err.message, 'ph-warning');
+  }
+}
 
 function logout() {
   localStorage.removeItem('organizai_token');
