@@ -10,6 +10,9 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
+class GoogleLogin(BaseModel):
+    credential: str
+
 class PasswordReset(BaseModel):
     email: EmailStr
     new_password: str
@@ -30,6 +33,9 @@ class Token(BaseModel):
 class SubtaskCreate(BaseModel):
     title: str
     is_done: Optional[bool] = False
+
+class SubtaskUpdate(BaseModel):
+    is_done: bool
 
 class SubtaskResponse(SubtaskCreate):
     id: int

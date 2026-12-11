@@ -23,7 +23,6 @@ details[open] .chev { transform: rotate(180deg); }
 </head>
 <body class="bg-gray-50 text-gray-900 font-sans antialiased">
 
-<!-- Modal de Autenticação (Login / Registro) -->
 <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
   <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 border border-gray-200">
     <div class="text-center mb-6">
@@ -439,14 +438,14 @@ details[open] .chev { transform: rotate(180deg); }
 <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-gray-900 text-white text-sm font-medium rounded-xl shadow-lg px-5 py-3"></div>
 
 <script>
-const API_URL = 'https://organizai-v8zf.onrender.com/api';
+const API_URL = '/api';
 let authToken = localStorage.getItem('organizai_token') || null;
 
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const todayStr = () => iso(new Date());
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtShort = s => { const [y, m, d] = s.split('-'); return d + '/' + m; };
 const fmtRem = s => { const [d, t] = s.split('T'); return fmtShort(d) + ' às ' + t; };
@@ -494,7 +493,6 @@ function toast(msg, icon) {
   toast.h = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
 }
 
-// Conexão Centralizada com a API FastAPI
 async function apiFetch(endpoint, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (authToken) {
@@ -533,8 +531,8 @@ async function loadTasksFromAPI() {
       pri: t.priority || 'media',
       status: t.status || 'todo',
       cat: t.category || 'estudos',
-      rem: [],
-      subs: (t.subtasks || []).map(s => ({ t: s.title, d: s.is_done }))
+      rem: (t.reminders || []).map(r => r.remind_at),
+      subs: (t.subtasks || []).map(s => ({ id: s.id, t: s.title, d: s.is_done }))
     }));
     renderAll();
   } catch (err) {
@@ -555,7 +553,6 @@ function updateProfileUI() {
   ['#side-avatar', '#top-avatar', '#prof-avatar'].forEach(s => $(s).textContent = ini);
 }
 
-// Autenticação Modal
 let isRegistering = false;
 const authModal = $('#auth-modal');
 const authForm = $('#auth-form');
@@ -734,7 +731,7 @@ function taskRow(t) {
   let subs = '';
   if (t.subs.length) {
     subs = '<details class="mt-3"><summary class="inline-flex items-center gap-2 text-xs font-medium text-gray-500 hover:text-gray-900 cursor-pointer select-none"><i class="ph ph-list-checks text-base"></i>' + sd + '/' + t.subs.length + ' subtarefas<i class="ph ph-caret-down chev transition"></i></summary><ul class="mt-3 space-y-2 border-l-2 border-gray-100 pl-4">' +
-      t.subs.map((s, i) => '<li><label class="flex items-center gap-3 text-sm cursor-pointer"><input type="checkbox" data-action="toggle-sub" data-id="' + t.id + '" data-idx="' + i + '" ' + (s.d ? 'checked' : '') + ' class="w-4 h-4 accent-gray-900"><span class="' + (s.d ? 'line-through text-gray-400' : 'text-gray-700') + '">' + esc(s.t) + '</span></label></li>').join('') +
+      t.subs.map((s, i) => '<li><label class="flex items-center gap-3 text-sm cursor-pointer"><input type="checkbox" data-action="toggle-sub" data-id="' + t.id + '" data-subtask-id="' + s.id + '" data-idx="' + i + '" ' + (s.d ? 'checked' : '') + ' class="w-4 h-4 accent-gray-900"><span class="' + (s.d ? 'line-through text-gray-400' : 'text-gray-700') + '">' + esc(s.t) + '</span></label></li>').join('') +
       '</ul></details>';
   }
   return '<article class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 hover:shadow-md hover:border-gray-300 transition">' +
@@ -1030,8 +1027,18 @@ document.addEventListener('change', async e => {
       toast(err.message, 'ph-warning');
     }
   } else if (el.dataset.action === 'toggle-sub') {
-    t.subs[Number(el.dataset.idx)].d = el.checked;
-    renderAll();
+    const subtask = t.subs[Number(el.dataset.idx)];
+    try {
+      const updated = await apiFetch(`/tasks/${id}/subtasks/${el.dataset.subtaskId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_done: el.checked })
+      });
+      subtask.d = updated.is_done;
+      renderAll();
+    } catch (err) {
+      el.checked = subtask.d;
+      toast(err.message, 'ph-warning');
+    }
   }
 });
 
