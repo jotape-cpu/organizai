@@ -14,9 +14,6 @@
 tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
 </script>
 <style>
-details > summary { list-style: none; }
-details > summary::-webkit-details-marker { display: none; }
-details[open] .chev { transform: rotate(180deg); }
 .no-scrollbar::-webkit-scrollbar { height: 8px; }
 .no-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
 </style>
@@ -497,14 +494,14 @@ details[open] .chev { transform: rotate(180deg); }
 <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-gray-900 text-white text-sm font-medium rounded-xl shadow-lg px-5 py-3"></div>
 
 <script>
-const API_URL = 'https://organizai-v8zf.onrender.com/api';
+const API_URL = '/api';
 let authToken = localStorage.getItem('organizai_token') || null;
 
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const todayStr = () => iso(new Date());
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\u0027': '&#39;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', [String.fromCharCode(39)]: '&#39;' }[c]));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtShort = s => { const [y, m, d] = s.split('-'); return d + '/' + m; };
 const fmtRem = s => { const [d, t] = s.split('T'); return fmtShort(d) + ' às ' + t; };
@@ -944,6 +941,20 @@ function renderHome() {
   ).join('') : '<li class="text-sm text-gray-500">Nenhum lembrete programado.</li>';
 }
 
+function renderSubtasksBlock(t, compact) {
+  if (!t.subs || !t.subs.length) return '';
+  const sd = t.subs.filter(s => s.d).length;
+  return '<div class="mt-3 pt-2.5 border-t border-gray-100">' +
+    '<p class="text-[11px] font-semibold text-gray-500 mb-2 flex items-center gap-1.5"><i class="ph ph-list-checks text-sm"></i>Subtarefas (' + sd + '/' + t.subs.length + ')</p>' +
+    '<ul class="space-y-1.5">' +
+    t.subs.map((s, i) =>
+      '<li><label class="flex items-center gap-2.5 ' + (compact ? 'text-xs' : 'text-sm') + ' cursor-pointer select-none py-0.5 hover:text-gray-900">' +
+      '<input type="checkbox" data-action="toggle-sub" data-id="' + t.id + '" data-subtask-id="' + s.id + '" data-idx="' + i + '" ' + (s.d ? 'checked' : '') + ' class="w-4 h-4 accent-gray-900 rounded shrink-0">' +
+      '<span class="' + (s.d ? 'line-through text-gray-400' : 'text-gray-700') + '">' + esc(s.t) + '</span></label></li>'
+    ).join('') +
+    '</ul></div>';
+}
+
 function miniCard(t) {
   const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
   const late = isLate(t);
@@ -954,7 +965,7 @@ function miniCard(t) {
     '<div class="flex items-center justify-between">' +
     '<p class="text-xs inline-flex items-center gap-1 ' + (late ? 'text-red-600 font-medium' : 'text-gray-500') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' às ' + t.time + (late ? ' · Atrasada' : '') + '</p>' +
     '<button type="button" data-action="focus" data-id="' + t.id + '" class="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg px-2.5 py-1 transition"><i class="ph-bold ph-timer"></i> Focar</button>' +
-    '</div></article>';
+    '</div>' + renderSubtasksBlock(t, true) + '</article>';
 }
 
 function filtered() {
@@ -976,13 +987,6 @@ function taskRow(t) {
   const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
   const done = t.status === 'done';
   const late = isLate(t);
-  const sd = t.subs.filter(s => s.d).length;
-  let subs = '';
-  if (t.subs.length) {
-    subs = '<details class="mt-3"><summary class="inline-flex items-center gap-2 text-xs font-medium text-gray-500 hover:text-gray-900 cursor-pointer select-none"><i class="ph ph-list-checks text-base"></i>' + sd + '/' + t.subs.length + ' subtarefas<i class="ph ph-caret-down chev transition"></i></summary><ul class="mt-3 space-y-2 border-l-2 border-gray-100 pl-4">' +
-      t.subs.map((s, i) => '<li><label class="flex items-center gap-3 text-sm cursor-pointer"><input type="checkbox" data-action="toggle-sub" data-id="' + t.id + '" data-subtask-id="' + s.id + '" data-idx="' + i + '" ' + (s.d ? 'checked' : '') + ' class="w-4 h-4 accent-gray-900"><span class="' + (s.d ? 'line-through text-gray-400' : 'text-gray-700') + '">' + esc(s.t) + '</span></label></li>').join('') +
-      '</ul></details>';
-  }
   return '<article class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 hover:shadow-md hover:border-gray-300 transition">' +
     '<div class="flex items-start gap-3">' +
     '<button data-action="toggle-done" data-id="' + t.id + '" class="mt-0.5 shrink-0" aria-label="Alternar conclusão"><i class="ph ' + (done ? 'ph-fill ph-check-circle text-gray-900' : 'ph-circle text-gray-300 hover:text-gray-500') + ' text-2xl"></i></button>' +
@@ -992,7 +996,7 @@ function taskRow(t) {
     '<span class="text-xs font-medium rounded-full px-2.5 py-1 ' + c.tag + '">' + c.name + '</span>' +
     '<span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 ' + p.chip + '"><i class="ph-bold ' + p.icon + '"></i>' + p.name + '</span>' +
     '<span class="inline-flex items-center gap-1 text-xs ' + (late ? 'text-red-600 font-medium' : 'text-gray-500') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' às ' + t.time + (late ? ' · Atrasada' : '') + '</span>' +
-    '</div>' + subs + '</div>' +
+    '</div>' + renderSubtasksBlock(t, false) + '</div>' +
     '<div class="flex flex-col items-end gap-2 shrink-0">' +
     '<select data-action="set-status" data-id="' + t.id + '" class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-gray-900">' +
     ORDER.map(s => '<option value="' + s + '" ' + (t.status === s ? 'selected' : '') + '>' + STATUS[s] + '</option>').join('') + '</select>' +
@@ -1010,14 +1014,13 @@ function empty(msg) {
 function kanbanCard(t) {
   const c = CATS[t.cat] || CATS.estudos, p = PRI[t.pri] || PRI.media;
   const i = ORDER.indexOf(t.status);
-  const sd = t.subs.filter(s => s.d).length;
   return '<article class="bg-white border border-gray-200 rounded-xl shadow-sm p-3.5 hover:shadow-md hover:border-gray-300 transition">' +
     '<div class="flex items-center justify-between mb-2"><span class="text-xs font-medium rounded-full px-2 py-0.5 ' + c.tag + '">' + c.name + '</span>' +
     '<div class="flex items-center gap-1.5"><span class="inline-flex items-center gap-1 text-xs font-medium rounded-full px-2 py-0.5 ' + p.chip + '">' + p.name + '</span>' +
     '<button type="button" data-action="edit" data-id="' + t.id + '" class="text-gray-400 hover:text-gray-900 p-0.5" aria-label="Editar tarefa"><i class="ph ph-pencil-simple text-sm"></i></button></div></div>' +
     '<h4 class="text-sm font-semibold mb-2 ' + (t.status === 'done' ? 'line-through text-gray-400' : '') + '">' + esc(t.title) + '</h4>' +
-    '<div class="flex items-center justify-between text-xs text-gray-500"><span class="inline-flex items-center gap-1 ' + (isLate(t) ? 'text-red-600 font-medium' : '') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' · ' + t.time + '</span>' +
-    (t.subs.length ? '<span class="inline-flex items-center gap-1"><i class="ph ph-list-checks"></i>' + sd + '/' + t.subs.length + '</span>' : '') + '</div>' +
+    '<div class="flex items-center justify-between text-xs text-gray-500"><span class="inline-flex items-center gap-1 ' + (isLate(t) ? 'text-red-600 font-medium' : '') + '"><i class="ph ph-clock"></i>' + relDate(t) + ' · ' + t.time + '</span></div>' +
+    renderSubtasksBlock(t, true) +
     '<div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">' +
     '<button data-action="move" data-dir="-1" data-id="' + t.id + '" ' + (i === 0 ? 'disabled' : '') + ' class="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition" aria-label="Mover para a esquerda"><i class="ph ph-arrow-left"></i></button>' +
     (t.status !== 'done' ? '<button type="button" data-action="focus" data-id="' + t.id + '" class="inline-flex items-center gap-1 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg px-2.5 py-1.5 transition"><i class="ph-bold ph-timer"></i> Focar</button>' : '<span></span>') +
